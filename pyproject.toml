@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tool-search-codemode-mcp"
+version = "1.2.1"
+description = "MCP Tool Search Gateway, 2-Level Skills over MCP, AST-Sandboxed Code Mode, and Native defer_loading SDK."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.11"
+keywords = ["mcp", "model-context-protocol", "tool-search", "skills", "codemode", "llm"]
+dependencies = ["pydantic>=2.6.0"]
+
+[project.urls]
+Homepage = "https://www.tayier-ia.fr"
+Repository = "https://github.com/tayier-ai/tool-search-codemode-mcp"
+
+[project.scripts]
+mcp-tool-search = "canal_sdk_cli.cli:main"
+mcp-tool-search-server = "canal_mcp.mcp_server:main"
+
+[tool.setuptools.packages.find]
+include = ["canal_mcp*", "canal_sdk_cli*", "core*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

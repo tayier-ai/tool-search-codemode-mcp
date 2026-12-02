@@ -1,0 +1,89 @@
+{
+  "schema_version": "INV-20-v1.0",
+  "server_id": "36-tool-search-codemode-mcp",
+  "server_dir": "36_tool_search_codemode_mcp",
+  "tool_search_gateway": "36_tool_search_codemode_mcp",
+  "activation_threshold_tools": 8,
+  "summary": {
+    "total_tools": 5,
+    "public_tools": 5,
+    "auth_required_tools": 0
+  },
+  "deployment_modes": {
+    "desktop": "Passerelle Proxy Unifiée MCP #36 (tool_search_discover -> tool_search_invoke_mcp_tool)",
+    "server": "Runtime Serveur V11 (Tool Search / Push + Exécution Parallèle asyncio.gather + Pré-Contexte 2)"
+  },
+  "tools": [
+    {
+      "tool_name": "tool_search_get_pipelines",
+      "nature": "DOC_PURE",
+      "requires_auth": false,
+      "required_roles": [],
+      "always_load": false,
+      "planner_micro_prompt": "Explique l'usage GPS workflow + execution sandboxee sans charger tous les schemas.",
+      "responder_micro_prompt": "Guide des",
+      "workflow_pipeline": [
+        "tool_search_get_pipelines",
+        "tool_search_discover",
+        "tool_search_inspect_workflow",
+        "code_mode_execute"
+      ]
+    },
+    {
+      "tool_name": "tool_search_discover",
+      "nature": "SCRIPT_PUR",
+      "requires_auth": false,
+      "required_roles": [],
+      "always_load": false,
+      "planner_micro_prompt": "Scanne l'index AST de la flotte, score les correspondances et renvoie top K + GPS workflow.",
+      "responder_micro_prompt": "Liste ordonnee (server_id, tool_name, role, workflow_pipeline, inputSchema, reduction_pct).",
+      "workflow_pipeline": [
+        "tool_search_discover",
+        "tool_search_inspect_workflow",
+        "tool_search_invoke"
+      ]
+    },
+    {
+      "tool_name": "tool_search_inspect_workflow",
+      "nature": "SCRIPT_PUR",
+      "requires_auth": false,
+      "required_roles": [],
+      "always_load": false,
+      "planner_micro_prompt": "Extrait la description complete, les outils freres du meme serveur et les methodes SDK.",
+      "responder_micro_prompt": "Fiche workflow complete et exploitable directement.",
+      "workflow_pipeline": [
+        "tool_search_discover",
+        "tool_search_inspect_workflow",
+        "code_mode_execute"
+      ]
+    },
+    {
+      "tool_name": "tool_search_invoke",
+      "nature": "SCRIPT_PUR",
+      "requires_auth": false,
+      "required_roles": [],
+      "always_load": false,
+      "planner_micro_prompt": "Valide le serveur contre la liste blanche .mcp.json et execute tools/call JSON-RPC 2.0.",
+      "responder_micro_prompt": "Resultat JSON brut retourne par le serveur cible.",
+      "workflow_pipeline": [
+        "tool_search_discover",
+        "tool_search_inspect_workflow",
+        "tool_search_invoke"
+      ]
+    },
+    {
+      "tool_name": "code_mode_execute",
+      "nature": "SCRIPT_PUR",
+      "requires_auth": false,
+      "required_roles": [],
+      "always_load": false,
+      "planner_micro_prompt": "Valide l'AST (zero import systeme, zero eval/open), execute avec timeout et trace chaque appel.",
+      "responder_micro_prompt": "Variable `result`, logs print et trace horodatee de tous les appels MCP.",
+      "workflow_pipeline": [
+        "tool_search_discover",
+        "tool_search_inspect_workflow",
+        "code_mode_execute"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+"""Proxy JSON-RPC 2.0 stdio isole vers les serveurs MCP autorises."""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any, Dict, List
+
+from core.domain.ports import IFleetCatalogPort
+
+
+class McpStdioProxyAdapter:
+    """Execute un appel tools/call contre un serveur enregistre (.mcp.json / outils_internes)."""
+
+    def __init__(self, catalog_port: IFleetCatalogPort, repo_root: Path):
+        self._catalog = catalog_port
+        self._repo_root = Path(repo_root).resolve()
+
+    def _build_command(self, server_id: str) -> List[str]:
+        cfg = self._catalog.get_server_config(server_id)
+        cmd = str(cfg.get("command", "python")).strip()
+        if cmd not in ("python", "python3", sys.executable):
+            raise PermissionError(
+                f"Execution proxy limitee aux serveurs Python souverains (recu command={cmd!r})."
+            )
+        args = [str(a) for a in (cfg.get("args") or [])]
+        if not args:
+            raise ValueError(f"Aucun point d'entree configure pour '{server_id}'.")
+        entry = (self._repo_root / args[0]).resolve()
+        if not entry.is_relative_to(self._repo_root) or not entry.exists():
+            raise FileNotFoundError(f"Point d'entree introuvable ou hors depot: {entry}")
+        return [sys.executable, str(entry), *args[1:]]
+
+    def call_tool(
+        self,
+        server_id: str,
+        tool_name: str,
+        arguments: Dict[str, Any],
+        timeout_sec: int = 120,
+    ) -> Dict[str, Any]:
+        cmd = self._build_command(server_id)
+        cfg = self._catalog.get_server_config(server_id)
+        env = dict(os.environ)
+        for k, v in (cfg.get("env") or {}).items():
+            env[str(k)] = str(v)
+        env["PYTHONIOENCODING"] = "utf-8"
+
+        messages = [
+            {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2024-11-05"}},
+            {"jsonrpc": "2.0", "method": "notifications/initialized"},
+            {
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "tools/call",
+                "params": {"name": tool_name, "arguments": arguments or {}},
+            },
+        ]
+        stdin_payload = "\n".join(json.dumps(m, ensure_ascii=False) for m in messages) + "\n"
+
+        proc = subprocess.run(
+            cmd,
+            input=stdin_payload,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            cwd=str(self._repo_root),
+            env=env,
+            timeout=max(5, min(600, int(timeout_sec))),
+            check=False,
+        )
+        for line in proc.stdout.splitlines():
+            line = line.strip()
+            if not line.startswith("{"):
+                continue
+            try:
+                obj = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if obj.get("id") != 2:
+                continue
+            if "error" in obj:
+                raise RuntimeError(f"Erreur JSON-RPC {server_id}/{tool_name}: {obj['error']}")
+            result = obj.get("result") or {}
+            texts = [c.get("text", "") for c in (result.get("content") or []) if isinstance(c, dict)]
+            raw_text = "\n".join(texts).strip()
+            try:
+                parsed = json.loads(raw_text) if raw_text else result
+            except json.JSONDecodeError:
+                parsed = {"raw_text": raw_text}
+            if result.get("isError"):
+                raise RuntimeError(f"Outil en erreur ({server_id}/{tool_name}): {parsed}")
+            return parsed if isinstance(parsed, dict) else {"value": parsed}
+
+        raise RuntimeError(
+            f"Aucune reponse id=2 de {server_id}/{tool_name} (code={proc.returncode}, stderr={proc.stderr[-300:]!r})."
+        )
