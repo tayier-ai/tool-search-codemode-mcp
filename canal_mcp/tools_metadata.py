@@ -11,11 +11,11 @@ TOOLS_METADATA: List[Dict[str, Any]] = [
     },
     {
         "name": "tool_search_discover",
-        "description": "[NATURE : SCRIPT_PUR] Recherche un outil MCP dans la flotte par besoin. [CET OUTIL : tool_search_discover] (skill://36_tool_search_codemode_mcp/tools/tool_search_discover)",
+        "description": "[NATURE : SCRIPT_PUR] Search indexed MCP tools by intent or keywords (FR/EN) before invoking. Returns exact server_id, tool_name, inputSchema, and skill_uri. [CET OUTIL : tool_search_discover] (skill://36_tool_search_codemode_mcp/tools/tool_search_discover)",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "query": {"type": "string", "description": "Besoin metier ou mots-cles (FR/EN)."},
+                "query": {"type": "string", "description": "Task intent or keywords (e.g. 'billing invoice')."},
                 "limit": {"type": "integer", "default": 6},
                 "server_filter": {"type": "string"},
             },
@@ -24,22 +24,22 @@ TOOLS_METADATA: List[Dict[str, Any]] = [
     },
     {
         "name": "tool_search_inspect_workflow",
-        "description": "[NATURE : SCRIPT_PUR] Retourne le workflow et schéma complet d'un outil ou serveur. [CET OUTIL : tool_search_inspect_workflow] (skill://36_tool_search_codemode_mcp/tools/tool_search_inspect_workflow)",
+        "description": "[NATURE : SCRIPT_PUR] Return full schema and workflow pipeline for a discovered tool or server. [CET OUTIL : tool_search_inspect_workflow] (skill://36_tool_search_codemode_mcp/tools/tool_search_inspect_workflow)",
         "inputSchema": {
             "type": "object",
-            "properties": {"target": {"type": "string", "description": "Nom d'outil ou server_id."}},
+            "properties": {"target": {"type": "string", "description": "Exact tool_name or server_id."}},
             "required": ["target"],
         },
     },
     {
         "name": "tool_search_invoke",
-        "description": "[NATURE : SCRIPT_PUR] Exécute un outil MCP découvert (proxy stdio). [CET OUTIL : tool_search_invoke] (skill://36_tool_search_codemode_mcp/tools/tool_search_invoke)",
+        "description": "[NATURE : SCRIPT_PUR] Execute a discovered MCP tool (stdio proxy). Always use exact server_id and tool_name from tool_search_discover; never guess tool names. [CET OUTIL : tool_search_invoke] (skill://36_tool_search_codemode_mcp/tools/tool_search_invoke)",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "server_id": {"type": "string"},
-                "tool_name": {"type": "string"},
-                "arguments": {"type": "object"},
+                "server_id": {"type": "string", "description": "Exact server_id from tool_search_discover."},
+                "tool_name": {"type": "string", "description": "Exact tool_name from tool_search_discover."},
+                "arguments": {"type": "object", "description": "Arguments matching the discovered inputSchema."},
                 "timeout_sec": {"type": "integer", "default": 120},
             },
             "required": ["server_id", "tool_name"],

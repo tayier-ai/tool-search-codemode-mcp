@@ -92,6 +92,19 @@ class DiscoverToolsUseCase:
         public_count = sum(1 for item in top_hits if not item.requires_auth)
         auth_required_count = sum(1 for item in top_hits if item.requires_auth)
 
+        if any(h.skill_uri or h.global_skill_uri for h in top_hits):
+            next_action = (
+                "MANDATORY NEXT STEP: Call ONLY tool_search_read_skill(uri) first using the hit's skill_uri to load the required rules. "
+                "Do NOT call tool_search_invoke in the same turn; wait for the skill content first."
+            )
+        elif top_hits:
+            next_action = (
+                "Immediately call tool_search_invoke(server_id, tool_name, arguments) for the best matching hit "
+                "using values from the user request. Do NOT ask the user for parameters already provided in their message."
+            )
+        else:
+            next_action = "No matching tools found; try broader keywords with tool_search_discover."
+
         return ToolSearchResult(
             query=query,
             total_indexed_tools=total_tools,
@@ -101,4 +114,5 @@ class DiscoverToolsUseCase:
             public_count=public_count,
             auth_required_count=auth_required_count,
             hits=top_hits,
+            next_action=next_action,
         )

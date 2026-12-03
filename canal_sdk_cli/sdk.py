@@ -25,6 +25,7 @@ class ToolSearchCodeModeSdk:
         catalog_port: Optional[IFleetCatalogPort] = None,
         proxy_port: Optional[IMcpProxyPort] = None,
         sandbox_port: Optional[ICodeModeSandboxPort] = None,
+        enforce_skill_read: bool = False,
     ):
         self.tool_root = Path(__file__).resolve().parents[1]
         env_root = os.environ.get("MCP_WORKSPACE_ROOT", "").strip()
@@ -40,9 +41,15 @@ class ToolSearchCodeModeSdk:
         self.proxy_port = proxy_port or McpStdioProxyAdapter(self.catalog_port, self.repo_root)
         self.sandbox_port = sandbox_port or AstCodeModeSandboxAdapter()
 
+        self._read_skills: set[str] = set()
         self._discover_uc = DiscoverToolsUseCase(self.catalog_port)
         self._inspect_uc = InspectWorkflowUseCase(self.catalog_port)
-        self._invoke_uc = InvokeMcpToolUseCase(self.catalog_port, self.proxy_port)
+        self._invoke_uc = InvokeMcpToolUseCase(
+            self.catalog_port,
+            self.proxy_port,
+            self._discover_uc,
+            read_skills=self._read_skills if enforce_skill_read else None,
+        )
         self._skills_uc = ReadSkillResourceUseCase(self.repo_root, self.catalog_port)
         self._codemode_uc = ExecuteCodeModePipelineUseCase(
             self.sandbox_port, self._discover_uc, self._inspect_uc, self._invoke_uc
@@ -95,7 +102,10 @@ class ToolSearchCodeModeSdk:
         return {"resources": self._skills_uc.list_resources()}
 
     def read_skill(self, uri: str) -> Dict[str, Any]:
-        return self._skills_uc.execute(uri)
+        res = self._skills_uc.execute(uri)
+        if isinstance(res, dict) and not res.get("error"):
+            self._read_skills.add(uri)
+        return res
 
     def list_skills(self) -> Dict[str, Any]:
         """`skills/list` : frontmatter + manifeste SHA-256/size (intégrité, pas confiance)."""

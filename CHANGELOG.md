@@ -1,0 +1,19 @@
+# Changelog
+
+All notable changes to `tool-search-codemode-mcp` are documented in this file.
+
+## [1.3.0] - 2026-12-02
+
+### Added
+- **Self-Healing Discovery (`TOOL_NOT_FOUND_RECOVERY`)**: `InvokeMcpToolUseCase` now returns top-3 `suggested_tools` (including `server_id`, `tool_name`, `required_args`, `inputSchema`, and `skill_uri`) instead of a raw error when an agent guesses an invalid server or tool name.
+- **Explicit `next_action` Guidance**: `ToolSearchResult.next_action` in `DiscoverToolsUseCase` guides lightweight and cloud models on the exact next call (`tool_search_read_skill(uri)` or `tool_search_invoke`) without re-asking the user for parameters already present in their request.
+- **Skill Read Gate (`SKILL_READ_REQUIRED`)**: `InvokeMcpToolUseCase` supports an opt-in `read_skills` tracker (`enforce_skill_read=True` in `ToolSearchCodeModeSdk`) that blocks `tool_search_invoke` until the associated `skill_uri` has been read.
+- **Reproducible Benchmarks & Reports**: Added 7 technical reports in `docs/reports/` (`01`–`06`, `08`) and 8 raw JSON datasets (`78` scored LLM runs) in `benchmarks/raw-results/`, including the `3x` validation on `bonsai-2:4b` and `deepseek-chat` plus the 45-run cross-provider campaign (`gpt-5.4-nano`, `claude-haiku-5.5`, `gemini-3.8-flash` at `T=0.0` and `T=0.7`).
+
+### Changed
+- **Directive `TOOLS_METADATA` Descriptions**: Rewrote `tool_search_discover`, `tool_search_inspect_workflow`, and `tool_search_invoke` descriptions in clear action-oriented English while preserving internal contract tags.
+
+## [1.2.1] - 2026-11-30
+
+### Added
+- Initial public release under `tayier-ai/tool-search-codemode-mcp` with Progressive Tool Discovery, 2-Level Skills over MCP, AST-validated Code Mode, and native `defer_loading` payload builder.

@@ -41,6 +41,7 @@ class ToolSearchResult(BaseModel):
     public_count: int = 0
     auth_required_count: int = 0
     hits: List[IndexedToolEntry] = Field(default_factory=list)
+    next_action: str = ""
 
 
 class CodeModeTraceStep(BaseModel):
