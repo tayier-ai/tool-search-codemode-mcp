@@ -2,6 +2,8 @@
 
 **An Independent MCP Tool Discovery and Orchestration Gateway** — Progressive Tool Discovery, 2-Level Skills over MCP, Self-Healing Discovery, Cross-Provider Orchestration, and AST-Validated Code Mode.
 
+> **Quick Links:** [Release `v1.3.0` (`.whl`)](https://github.com/tayier-ai/tool-search-codemode-mcp/releases/tag/v1.3.0) · [Engineering Case Study Repo](https://github.com/tayier-ai/mcp-tool-search-engineering-case-study) · [Full Comparison Tables (A–F)](https://github.com/tayier-ai/mcp-tool-search-engineering-case-study/blob/main/benchmarks/comparison-tables.md) · [Raw JSON Logs (`78` runs)](./benchmarks/raw-results/) · [Technical Reports (`01`–`06`, `08`)](./docs/reports/) · [Portfolio (`tayier-ia.fr`)](https://www.tayier-ia.fr)
+
 ---
 
 ## Why This Exists (Native Mechanisms vs Independent Gateway)
@@ -37,10 +39,15 @@ This project does **not** claim to replace those native mechanisms when they alr
 ## Quick Start
 
 ```bash
-# Run from source (Python 3.11+)
+# Install directly from GitHub Release v1.3.0 (Python 3.11+):
+pip install https://github.com/tayier-ai/tool-search-codemode-mcp/releases/download/v1.3.0/tool_search_codemode_mcp-1.3.0-py3-none-any.whl
+
+# Or clone & install from source:
+git clone https://github.com/tayier-ai/tool-search-codemode-mcp
+cd tool-search-codemode-mcp
 pip install -e .
 
-# Verify catalog & tests
+# Verify catalog & tests:
 mcp-tool-search ping
 pytest tests -q
 ```
@@ -51,9 +58,17 @@ Initialize `.mcp.json`, `.vscode/mcp.json`, and `.claude/settings.json` in any w
 mcp-tool-search init --target . --client all --command python
 ```
 
-## Documentation & Case Study
+## Documentation, Reports & Full Evaluation Data (`78` Runs)
 
-- **Engineering Reports (`01`–`06`, `08`):** [docs/reports/](./docs/reports/)
+- **Benchmark Overview & Harness Scripts:** [benchmarks/README.md](./benchmarks/README.md) · [benchmarks/harness/](./benchmarks/harness/)
 - **Raw Benchmark JSONs (`8` datasets, `78` LLM runs):** [benchmarks/raw-results/](./benchmarks/raw-results/)
-- **Case Study Repository:** `https://github.com/tayier-ai/mcp-tool-search-engineering-case-study`
+- **All 7 Chronological Technical Reports (`docs/reports/`):**
+  1. [01 — Project Genesis & Raw Context (2026-11-30)](./docs/reports/01_raw_context_v1_2026-11-30.md)
+  2. [02 — External Ecosystem Sources (2026-11-30)](./docs/reports/02_web_sources_v1_2026-11-30.md)
+  3. [03 — Baseline V1 Report on Qwen 1.5B (2026-12-02)](./docs/reports/03_baseline_report_v1_2026-12-02.md)
+  4. [04 — Multi-Model Comparison V1 (2026-12-02)](./docs/reports/04_model_comparison_report_v1_2026-12-02.md)
+  5. [05 — Injection-by-Injection Observation & v1.3.0 Fixes (2026-12-02)](./docs/reports/05_rapport_observation_faiblesses_et_ameliorations_v1_2026-12-02.md)
+  6. [06 — Final 3x Validation on Bonsai 4B & DeepSeek Chat (2026-12-02)](./docs/reports/06_rapport_validation_finale_3x_v1_2026-12-02.md)
+  7. [08 — Cross-Provider Small Cloud Models & Temperature `0.0` vs `0.7` (2026-12-03)](./docs/reports/08_rapport_openrouter_petits_modeles_et_temperature_v1_2026-12-03.md)
+- **Companion Case Study Repository (Articles EN/FR, Tables A–F, Diagrams):** [tayier-ai/mcp-tool-search-engineering-case-study](https://github.com/tayier-ai/mcp-tool-search-engineering-case-study)
 - **Author & Portfolio:** [www.tayier-ia.fr](https://www.tayier-ia.fr) · [GitHub (@tayier-ai)](https://github.com/tayier-ai)
