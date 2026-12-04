@@ -47,7 +47,7 @@ git clone https://github.com/tayier-ai/tool-search-codemode-mcp
 cd tool-search-codemode-mcp
 pip install -e .
 
-# Verify catalog & tests:
+# Verify catalog & tests (`15 passed, 7 skipped` standalone; `22 passed` in full monorepo):
 mcp-tool-search ping
 pytest tests -q
 ```
