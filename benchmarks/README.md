@@ -32,3 +32,15 @@ Tested across `T=0.0` (A, C, D) and `T=0.7` (C, D), `3` repeats per cell:
 | `google/gemini-3.8-flash` | `986` → `715` (`-27.5%`) | **3/3** | **3/3** / **3/3** | **3/3** / **3/3** |
 
 See [docs/reports/08_rapport_openrouter_petits_modeles_et_temperature_v1_2026-12-03.md](../docs/reports/08_rapport_openrouter_petits_modeles_et_temperature_v1_2026-12-03.md) for tokenizer comparisons and FinOps analysis.
+
+## Real `44`-Server / `411`-Tool Monorepo Fleet & Live `stdio` (`real_411_fleet_benchmark_2026-12-04.json`, `12` runs)
+
+Real workspace fleet (`174,981` bytes across `411` schemas vs `3,092` bytes for Gateway `#36`, **`-98.2%`**), executing real `10-code-splitter-auditor.code_splitter_ping` over `stdio` JSON-RPC 2.0 (zero stubs, `T=0.0`):
+
+| Model | `A_classic_411` (`1` run) | `C_gateway_6` (`3` runs avg) | Impact (`A → C`) |
+| :--- | :--- | :--- | :--- |
+| `openai/gpt-5.4-nano` | **1/1** (`33,181` Inj-1 · `66,435` total · `2,702 ms`) | **3/3** (`1,072` Inj-1 · `6,513.0` total · `3,070.3 ms`) | **`-96.8%` Inj-1 · `-90.2%` total tokens** |
+| `anthropic/claude-haiku-5.5` | **1/1** (`76,575` Inj-1 · `153,250` total · `3,174 ms`) | **3/3** (`2,386` Inj-1 · `12,587.7` total · `4,443.0 ms`) | **`-96.9%` Inj-1 · `-91.8%` total tokens** |
+| `google/gemini-3.8-flash` | **0/1** (`HTTP 400 INVALID_ARGUMENT` on digit-prefixed names) | **3/3** (`1,271` Inj-1 · `10,017.3` total · `15,688.3 ms`) | **API block bypassed (`0/1 → 3/3`)** |
+
+See [docs/reports/09_rapport_flotte_reelle_411_outils_stdio_v1_2026-12-04.md](../docs/reports/09_rapport_flotte_reelle_411_outils_stdio_v1_2026-12-04.md) for full details.

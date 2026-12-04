@@ -2,7 +2,7 @@
 
 **An Independent MCP Tool Discovery and Orchestration Gateway** — Progressive Tool Discovery, 2-Level Skills over MCP, Self-Healing Discovery, Cross-Provider Orchestration, and AST-Validated Code Mode.
 
-> **Quick Links:** [Release `v1.3.0` (`.whl`)](https://github.com/tayier-ai/tool-search-codemode-mcp/releases/tag/v1.3.0) · [Engineering Case Study Repo](https://github.com/tayier-ai/mcp-tool-search-engineering-case-study) · [Full Comparison Tables (A–F)](https://github.com/tayier-ai/mcp-tool-search-engineering-case-study/blob/main/benchmarks/comparison-tables.md) · [Raw JSON Logs (`78` runs)](./benchmarks/raw-results/) · [Technical Reports (`01`–`06`, `08`)](./docs/reports/) · [Portfolio (`tayier-ia.fr`)](https://www.tayier-ia.fr)
+> **Quick Links:** [Release `v1.3.0` (`.whl`)](https://github.com/tayier-ai/tool-search-codemode-mcp/releases/tag/v1.3.0) · [Engineering Case Study Repo](https://github.com/tayier-ai/mcp-tool-search-engineering-case-study) · [Full Comparison Tables (A–G)](https://github.com/tayier-ai/mcp-tool-search-engineering-case-study/blob/main/benchmarks/comparison-tables.md) · [Raw JSON Logs (`90` runs)](./benchmarks/raw-results/) · [Technical Reports (`01`–`06`, `08`–`09`)](./docs/reports/) · [Portfolio (`tayier-ia.fr`)](https://www.tayier-ia.fr)
 
 ---
 
@@ -32,7 +32,7 @@ This project does **not** claim to replace those native mechanisms when they alr
 | `anthropic/claude-haiku-5.5` (`T=0.0` / `T=0.7`) | **3/3** (`5,591` prompt tok) | **3/3** / **3/3** | **3/3** / **3/3** (strict `1→2→3`) |
 | `google/gemini-3.8-flash` (`T=0.0` / `T=0.7`) | **3/3** (`2,120` prompt tok) | **3/3** / **3/3** | **3/3** / **3/3** (strict `1→2→3`) |
 
-> **Honest Scope:** Measured on 1 reference task (`INV-2026-042`) with a 25-tool catalog (`3` repeats each). Token savings at 50–200+ tools are a scaling projection, not yet measured at that scale. See [benchmarks/README.md](./benchmarks/README.md) and [docs/reports/](./docs/reports/).
+> **Measured Scale & Scope:** The first `78` runs benchmark a `25`-tool catalog (`3` repeats each). At **`44` real servers / `411` tools** with live `stdio` execution (`10-code-splitter-auditor.code_splitter_ping`, zero stubs), Gateway `#36` shrinks schema JSON bytes by **`-98.2%`** (`174,981` → `3,092` bytes), cuts cumulative prompt tokens by **`-90.2%`** on `gpt-5.4-nano` (`66,435` → `6,513.0`) and **`-91.8%`** on `claude-haiku-5.5` (`153,250` → `12,587.7`), and bypasses a Google AI Studio **`HTTP 400`** rejection caused by digit-prefixed tool names (`0/1` → `3/3 PASS` on `gemini-3.8-flash`). See [benchmarks/README.md](./benchmarks/README.md) and [docs/reports/](./docs/reports/).
 
 ---
 
@@ -58,11 +58,11 @@ Initialize `.mcp.json`, `.vscode/mcp.json`, and `.claude/settings.json` in any w
 mcp-tool-search init --target . --client all --command python
 ```
 
-## Documentation, Reports & Full Evaluation Data (`78` Runs)
+## Documentation, Reports & Full Evaluation Data (`90` Runs)
 
 - **Benchmark Overview & Harness Scripts:** [benchmarks/README.md](./benchmarks/README.md) · [benchmarks/harness/](./benchmarks/harness/)
-- **Raw Benchmark JSONs (`8` datasets, `78` LLM runs):** [benchmarks/raw-results/](./benchmarks/raw-results/)
-- **All 7 Chronological Technical Reports (`docs/reports/`):**
+- **Raw Benchmark JSONs (`9` datasets, `90` LLM runs):** [benchmarks/raw-results/](./benchmarks/raw-results/)
+- **All 8 Chronological Technical Reports (`docs/reports/`):**
   1. [01 — Project Genesis & Raw Context (2026-11-30)](./docs/reports/01_raw_context_v1_2026-11-30.md)
   2. [02 — External Ecosystem Sources (2026-11-30)](./docs/reports/02_web_sources_v1_2026-11-30.md)
   3. [03 — Baseline V1 Report on Qwen 1.5B (2026-12-02)](./docs/reports/03_baseline_report_v1_2026-12-02.md)
@@ -70,5 +70,6 @@ mcp-tool-search init --target . --client all --command python
   5. [05 — Injection-by-Injection Observation & v1.3.0 Fixes (2026-12-02)](./docs/reports/05_rapport_observation_faiblesses_et_ameliorations_v1_2026-12-02.md)
   6. [06 — Final 3x Validation on Bonsai 4B & DeepSeek Chat (2026-12-02)](./docs/reports/06_rapport_validation_finale_3x_v1_2026-12-02.md)
   7. [08 — Cross-Provider Small Cloud Models & Temperature `0.0` vs `0.7` (2026-12-03)](./docs/reports/08_rapport_openrouter_petits_modeles_et_temperature_v1_2026-12-03.md)
-- **Companion Case Study Repository (Articles EN/FR, Tables A–F, Diagrams):** [tayier-ai/mcp-tool-search-engineering-case-study](https://github.com/tayier-ai/mcp-tool-search-engineering-case-study)
+  8. [09 — Real `44`-Server / `411`-Tool Workspace Fleet & Live `stdio` Execution (2026-12-04)](./docs/reports/09_rapport_flotte_reelle_411_outils_stdio_v1_2026-12-04.md)
+- **Companion Case Study Repository (Articles EN/FR `v7.4`, Tables A–G, Diagrams):** [tayier-ai/mcp-tool-search-engineering-case-study](https://github.com/tayier-ai/mcp-tool-search-engineering-case-study)
 - **Author & Portfolio:** [www.tayier-ia.fr](https://www.tayier-ia.fr) · [GitHub (@tayier-ai)](https://github.com/tayier-ai)
