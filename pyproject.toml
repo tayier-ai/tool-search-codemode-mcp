@@ -23,6 +23,9 @@ mcp-tool-search-server = "canal_mcp.mcp_server:main"
 [tool.setuptools.packages.find]
 include = ["canal_mcp*", "canal_sdk_cli*", "core*"]
 
+[tool.setuptools.package-data]
+canal_mcp = ["*.json"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]

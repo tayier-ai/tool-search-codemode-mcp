@@ -1,0 +1,14 @@
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties:
+      workspaceRoot:
+        type: string
+        description: Optional workspace root containing MCP servers to index.
+  commandFunction: |-
+    (config) => ({
+      command: "uvx",
+      args: ["--from", "tool-search-codemode-mcp", "mcp-tool-search-server"],
+      env: config && config.workspaceRoot ? { MCP_WORKSPACE_ROOT: config.workspaceRoot } : {}
+    })

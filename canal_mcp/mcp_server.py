@@ -164,5 +164,9 @@ def run_stdio_server() -> None:
             sys.stdout.flush()
 
 
-if __name__ == "__main__":
+def main() -> None:
     run_stdio_server()
+
+
+if __name__ == "__main__":
+    main()
