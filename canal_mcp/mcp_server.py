@@ -81,7 +81,7 @@ class ToolSearchMcpDispatcher:
                         # pas de resources/directory/read, négociation via initialize et non server/discover).
                         "extensions": {"io.modelcontextprotocol/skills": {"directoryRead": False}},
                     },
-                    "serverInfo": {"name": "36-tool-search-codemode", "version": "1.3.1"},
+                    "serverInfo": {"name": "36-tool-search-codemode", "version": "1.3.2"},
                     "instructions": self.sdk.fleet_directory_summary(),
                 },
             }

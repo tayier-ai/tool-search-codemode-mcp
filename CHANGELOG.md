@@ -2,6 +2,12 @@
 
 All notable changes to `tool-search-codemode-mcp` are documented in this file.
 
+## [1.3.2] - 2026-12-07
+
+### Security & Governance
+- **Open-Core Redaction**: Redacted internal server names and non-public benchmark labels from public reports, harness scripts, and raw JSON logs while keeping all measured metrics intact.
+- **Repository Policies & Standalone Test Alignment**: Added `SECURITY.md` and `CONTRIBUTING.md`, clarified AST execution wording (`AST-Restricted Code Mode`, not OS/container sandboxing) in package metadata and `init` config, and kept all `20` standalone tests green without monorepo-only skips.
+
 ## [1.3.1] - 2026-12-07
 
 ### Fixed

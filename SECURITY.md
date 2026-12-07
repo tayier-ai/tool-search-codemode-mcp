@@ -5,7 +5,7 @@
 If you discover a security issue in **tool-search-codemode-mcp**, please **do not** disclose it in a public GitHub issue before maintainers can review it.
 
 - Contact the maintainer privately via [tayier-ia.fr](https://www.tayier-ia.fr) or GitHub Security Advisories on [`tayier-ai/tool-search-codemode-mcp`](https://github.com/tayier-ai/tool-search-codemode-mcp/security/advisories).
-- Include reproduction steps, affected version (e.g., `v1.3.1`), and minimal proof-of-concept inputs.
+- Include reproduction steps, affected version (e.g., `v1.3.2`), and minimal proof-of-concept inputs.
 
 ## Threat Model & Boundaries (`code_mode_execute`)
 

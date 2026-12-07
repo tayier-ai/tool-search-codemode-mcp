@@ -61,7 +61,7 @@ class ToolSearchCodeModeSdk:
         try:
             pkg_ver = pkg_version("tool-search-codemode-mcp")
         except PackageNotFoundError:
-            pkg_ver = "1.3.1"
+            pkg_ver = "1.3.2"
         catalog = self.catalog_port.load_catalog()
         servers = self.catalog_port.list_server_ids()
         return {
