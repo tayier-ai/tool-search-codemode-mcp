@@ -123,7 +123,7 @@ class ReadSkillResourceUseCase:
         roots = self._candidate_skill_roots()
         skills_dirs = roots.get(server_key) or roots.get(server_key.replace("-", "_")) or []
 
-        # Recherche par préfixe court (ex: 31-validator -> 31_synthetic_...)
+        # Recherche par préfixe court (ex: alpha-server -> alpha_server_...)
         if not skills_dirs:
             prefix = server_key.split("-")[0].split("_")[0]
             for k, v in roots.items():
