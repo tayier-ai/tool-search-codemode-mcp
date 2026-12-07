@@ -89,3 +89,42 @@ def test_ast_scanner_resolves_module_level_constants(tmp_path):
     extracted = extract_dict_list_from_ast(mod)
     assert len(extracted) == 1
     assert extracted[0]["inputSchema"]["properties"]["mode"]["enum"] == ["a", "b"]
+
+
+def test_proxy_supports_external_runners_and_blocks_unsafe(tmp_path):
+    import pytest
+    from core.infrastructure.fleet_catalog_ast_scanner import FleetCatalogAstScannerAdapter
+    from core.infrastructure.mcp_stdio_proxy_adapter import McpStdioProxyAdapter
+
+    ext_dir = tmp_path / "external_dir"
+    ws_dir = tmp_path / "workspace"
+    ext_dir.mkdir()
+    ws_dir.mkdir()
+    ext_srv = ext_dir / "ext_ping.py"
+    ext_srv.write_text("print('ok')\n", encoding="utf-8")
+
+    (ws_dir / ".mcp.json").write_text(
+        json.dumps(
+            {
+                "mcpServers": {
+                    "ext-abs": {"command": "python", "args": [str(ext_srv)]},
+                    "ext-mod": {"command": "python", "args": ["-m", "demo_mcp_mod"]},
+                    "ext-npx": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-memory"]},
+                    "bad-bin": {"command": "bash", "args": ["-c", "id"]},
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    scanner = FleetCatalogAstScannerAdapter(repo_root=ws_dir)
+    scanner.load_catalog(force_refresh=True)
+    proxy = McpStdioProxyAdapter(scanner, ws_dir)
+
+    cmd_abs = proxy._build_command("ext-abs")
+    assert Path(cmd_abs[1]).resolve() == ext_srv.resolve()
+    cmd_mod = proxy._build_command("ext-mod")
+    assert cmd_mod[1:] == ["-m", "demo_mcp_mod"]
+    cmd_npx = proxy._build_command("ext-npx")
+    assert "npx" in Path(cmd_npx[0]).name.lower() and cmd_npx[1:] == ["-y", "@modelcontextprotocol/server-memory"]
+    with pytest.raises(PermissionError):
+        proxy._build_command("bad-bin")

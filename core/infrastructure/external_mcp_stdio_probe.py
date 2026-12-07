@@ -3,18 +3,35 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
+import threading
 from pathlib import Path
 from typing import Any, Dict, List
 
 from core.domain.entities import IndexedToolEntry
 
 
+def _kill_process_tree(proc: subprocess.Popen[str]) -> None:
+    try:
+        if os.name == "nt":
+            subprocess.run(
+                ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                capture_output=True,
+                timeout=3,
+                check=False,
+            )
+        else:
+            proc.kill()
+    except Exception:
+        pass
+
+
 def probe_external_stdio_tools(
     server_id: str,
     cfg: Dict[str, Any],
     cwd: Path,
-    timeout_sec: float = 4.0,
+    timeout_sec: float = 3.0,
 ) -> List[IndexedToolEntry]:
     """Interroge initialize + tools/list en stdio pour tout serveur tiers hors monorepo."""
     low_id = (server_id or "").lower()
@@ -24,6 +41,7 @@ def probe_external_stdio_tools(
     args = [str(a) for a in (cfg.get("args") or [])]
     if not cmd:
         return []
+    resolved_cmd = shutil.which(cmd) or cmd
 
     env = os.environ.copy()
     env.update({k: str(v) for k, v in (cfg.get("env") or {}).items()})
@@ -37,31 +55,46 @@ def probe_external_stdio_tools(
         ]
     ) + "\n"
 
+    raw_tools: List[Dict[str, Any]] = []
+    proc: subprocess.Popen[str] | None = None
+    timer: threading.Timer | None = None
     try:
-        proc = subprocess.run(
-            [cmd, *args],
-            input=payload,
+        proc = subprocess.Popen(
+            [resolved_cmd, *args],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
             text=True,
-            capture_output=True,
+            encoding="utf-8",
+            errors="ignore",
             cwd=str(cwd),
             env=env,
-            timeout=timeout_sec,
         )
+        timer = threading.Timer(timeout_sec, _kill_process_tree, args=[proc])
+        timer.start()
+        if proc.stdin:
+            proc.stdin.write(payload)
+            proc.stdin.flush()
+            proc.stdin.close()
+        if proc.stdout:
+            for line in proc.stdout:
+                s = line.strip()
+                if not s.startswith("{"):
+                    continue
+                try:
+                    msg = json.loads(s)
+                except json.JSONDecodeError:
+                    continue
+                if msg.get("id") == 2 and isinstance(msg.get("result"), dict):
+                    raw_tools = list(msg["result"].get("tools") or [])
+                    break
     except Exception:
         return []
-
-    raw_tools: List[Dict[str, Any]] = []
-    for line in (proc.stdout or "").splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            msg = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if msg.get("id") == 2 and isinstance(msg.get("result"), dict):
-            raw_tools = list(msg["result"].get("tools") or [])
-            break
+    finally:
+        if timer is not None:
+            timer.cancel()
+        if proc is not None and proc.poll() is None:
+            _kill_process_tree(proc)
 
     entries: List[IndexedToolEntry] = []
     for item in raw_tools:
