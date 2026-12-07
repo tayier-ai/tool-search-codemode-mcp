@@ -284,3 +284,27 @@ def test_v130_skill_read_gate_enforces_sequence():
     read_skills.add("mcp://skills/billing")
     allowed = invoke_uc.execute("billing", "billing_get_invoice_status", {"invoice_id": "INV-2026-042"})
     assert allowed["status"] == "PAID"
+
+
+def test_codemode_blocks_trystar_dunders_and_returns_nonblocking_on_timeout():
+    import time
+    from core.infrastructure.ast_codemode_sandbox_adapter import AstCodeModeSandboxAdapter
+
+    adapter = AstCodeModeSandboxAdapter()
+
+    dunder_res = adapter.execute_script("result = ().__doc__", mcp_bridge=None)
+    assert dunder_res.status == "REJECTED_BY_SANDBOX"
+
+    trystar_res = adapter.execute_script("try:\n    x = 1\nexcept* ValueError:\n    x = 2\nresult = x", mcp_bridge=None)
+    assert trystar_res.status == "REJECTED_BY_SANDBOX"
+
+    class _SlowBridge:
+        trace = []
+
+        def call(self, *_args, **_kwargs):
+            time.sleep(0.7)
+            return {"status": "OK"}
+
+    res = adapter.execute_script("result = mcp.call('s', 't', {})", mcp_bridge=_SlowBridge(), timeout_sec=0.1)
+    assert res.status == "TIMEOUT"
+    assert res.elapsed_ms < 500.0

@@ -53,7 +53,11 @@ def _validate_ast_security(source: str) -> None:
             raise PermissionError("Imports dynamiques interdits en Code Mode (utiliser json, math, re, mcp).")
         if isinstance(node, (ast.Global, ast.Nonlocal)):
             raise PermissionError("Instructions global/nonlocal interdites en Code Mode.")
-        if isinstance(node, ast.Attribute) and node.attr in BLOCKED_ATTRS:
+        if hasattr(ast, "TryStar") and isinstance(node, ast.TryStar):
+            raise PermissionError("Syntaxe try/except* interdite en Code Mode.")
+        if isinstance(node, ast.Attribute) and (
+            node.attr in BLOCKED_ATTRS or (node.attr.startswith("__") and node.attr.endswith("__"))
+        ):
             raise PermissionError(f"Acces attribut sensible interdit: {node.attr}")
         if isinstance(node, ast.Name) and node.id in BLOCKED_CALLS:
             raise PermissionError(f"Symbole bloque par le bac a sable: {node.id}")
@@ -66,7 +70,7 @@ class AstCodeModeSandboxAdapter:
         self,
         python_script: str,
         mcp_bridge: Any,
-        timeout_sec: int = 120,
+        timeout_sec: float = 120,
     ) -> CodeModeExecutionResult:
         t0 = time.perf_counter()
         try:
@@ -122,10 +126,11 @@ class AstCodeModeSandboxAdapter:
             exec(compiled, sandbox_globals, sandbox_globals)
             return sandbox_globals.get("result")
 
+        pool = ThreadPoolExecutor(max_workers=1)
         try:
-            with ThreadPoolExecutor(max_workers=1) as pool:
-                future = pool.submit(_run_compiled)
-                final_result = future.result(timeout=max(1, min(600, int(timeout_sec))))
+            future = pool.submit(_run_compiled)
+            final_result = future.result(timeout=max(0.05, min(600.0, float(timeout_sec))))
+            pool.shutdown(wait=False, cancel_futures=True)
             return CodeModeExecutionResult(
                 status="COMPLETED",
                 result=final_result,
@@ -134,6 +139,7 @@ class AstCodeModeSandboxAdapter:
                 elapsed_ms=round((time.perf_counter() - t0) * 1000, 2),
             )
         except FutureTimeout:
+            pool.shutdown(wait=False, cancel_futures=True)
             return CodeModeExecutionResult(
                 status="TIMEOUT",
                 stdout_logs=logs,
@@ -142,6 +148,7 @@ class AstCodeModeSandboxAdapter:
                 error=f"Timeout bac a sable depasse ({timeout_sec}s).",
             )
         except Exception as exc:
+            pool.shutdown(wait=False, cancel_futures=True)
             return CodeModeExecutionResult(
                 status="ERROR",
                 stdout_logs=logs,
