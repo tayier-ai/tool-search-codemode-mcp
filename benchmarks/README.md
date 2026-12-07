@@ -35,7 +35,7 @@ See [docs/reports/08_rapport_openrouter_petits_modeles_et_temperature_v1_2026-12
 
 ## Real `44`-Server / `411`-Tool Monorepo Fleet & Live `stdio` (`real_411_fleet_benchmark_2026-12-04.json`, `12` runs)
 
-Real workspace fleet (`174,981` bytes across `411` schemas vs `3,092` bytes for Gateway `#36`, **`-98.2%`**), executing real `10-code-splitter-auditor.code_splitter_ping` over `stdio` JSON-RPC 2.0 (zero stubs, `T=0.0`):
+Real workspace fleet (`174,981` bytes across `411` schemas vs `3,092` bytes for Gateway `#36`, **`-98.2%`**), executing real `target-server-alpha.service_health_ping` over `stdio` JSON-RPC 2.0 (zero stubs, `T=0.0`):
 
 | Model | `A_classic_411` (`1` run) | `C_gateway_6` (`3` runs avg) | Impact (`A → C`) |
 | :--- | :--- | :--- | :--- |

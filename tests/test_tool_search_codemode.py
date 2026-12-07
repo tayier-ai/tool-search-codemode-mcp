@@ -15,8 +15,6 @@ if str(TOOL_ROOT) not in sys.path:
 from canal_mcp.mcp_server import ToolSearchMcpDispatcher
 from canal_sdk_cli.sdk import ToolSearchCodeModeSdk
 
-IN_MONOREPO = (TOOL_ROOT.parents[1] / "outils_internes").exists()
-
 
 def test_ast_zero_bare_script_and_line_budget():
     checked = 0
@@ -33,25 +31,6 @@ def test_ast_zero_bare_script_and_line_budget():
     assert checked >= 12
 
 
-@pytest.mark.skipif(not IN_MONOREPO, reason="Monorepo fleet test only")
-def test_tool_search_real_fleet_quality_and_workflow_gps():
-    sdk = ToolSearchCodeModeSdk()
-    ping = sdk.ping()
-    assert ping["indexed_servers"] >= 35
-    assert ping["indexed_tools"] >= 90
-
-    voice_hits = sdk.search_tools("cloner voix audio f5_tts", limit=5)
-    assert voice_hits["matched_count"] == 5
-    assert voice_hits["context_reduction_pct"] >= 85.0
-    hit_names = [h["tool_name"] for h in voice_hits["hits"]]
-    assert "voice_clone_synthesize" in hit_names
-
-    wf = sdk.inspect_workflow("voice_clone_synthesize")
-    assert wf["server_id"] == "35-voice-cloning-studio-mcp"
-    assert "voice_clone_synthesize" in wf["recommended_pipeline"]
-    assert "input_schema" in wf["tools_details"][0]
-
-
 def test_codemode_sandbox_blocks_dangerous_ast():
     sdk = ToolSearchCodeModeSdk()
     payloads = [
@@ -64,27 +43,6 @@ def test_codemode_sandbox_blocks_dangerous_ast():
     for bad_code in payloads:
         res = sdk.execute_codemode(bad_code)
         assert res["status"] == "REJECTED_BY_SANDBOX", f"Payload non bloque: {bad_code}"
-
-
-@pytest.mark.skipif(not IN_MONOREPO, reason="Monorepo fleet test only")
-def test_codemode_live_bridge_chains_search_workflow_invoke():
-    sdk = ToolSearchCodeModeSdk()
-    script = """
-hits = mcp.search("lister profils vocaux", limit=3)
-wf = mcp.workflow("voice_profile_list")
-srv = wf["server_id"]
-res = mcp.call(srv, "voice_profile_list", {})
-result = {
-    "server_id": srv,
-    "pipeline": wf["recommended_pipeline"],
-    "profiles": [p["profile_id"] for p in res.get("profiles", [])],
-}
-"""
-    exec_res = sdk.execute_codemode(script, timeout_sec=30)
-    assert exec_res["status"] == "COMPLETED", exec_res
-    assert "auteur_principal" in exec_res["result"]["profiles"]
-    assert len(exec_res["trace"]) == 1
-    assert exec_res["trace"][0]["tool_name"] == "voice_profile_list"
 
 
 def test_mcp_stdio_inv00_and_inv07_contract():

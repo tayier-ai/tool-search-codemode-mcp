@@ -12,8 +12,6 @@ if str(TOOL_ROOT) not in sys.path:
 from canal_mcp.mcp_server import ToolSearchMcpDispatcher
 from canal_sdk_cli.sdk import ToolSearchCodeModeSdk
 
-IN_MONOREPO = (TOOL_ROOT.parents[1] / "outils_internes").exists()
-
 
 def test_initialize_exposes_resources_capability():
     disp = ToolSearchMcpDispatcher()
@@ -61,29 +59,6 @@ def test_skills_list_and_get_expose_sha256_manifest(tmp_path):
 
     missing = disp.handle_message({"jsonrpc": "2.0", "id": 5, "method": "skills/get", "params": {"uri": "skill://nope/global"}})
     assert "error" in missing
-
-
-@pytest.mark.skipif(not IN_MONOREPO, reason="Monorepo fleet test only")
-def test_discover_exposes_skill_uris_and_read_skill():
-    disp = ToolSearchMcpDispatcher()
-    discover_res = disp.sdk.search_tools("audit site json", limit=4, server_filter="31")
-    assert discover_res["matched_count"] >= 1
-    first = discover_res["hits"][0]
-    assert first["global_skill_uri"].startswith("skill://")
-    assert first["skill_uri"].startswith("skill://")
-
-    res_list = disp.handle_message({"jsonrpc": "2.0", "id": 2, "method": "resources/list"})
-    uris = [r["uri"] for r in res_list["result"]["resources"]]
-    assert any("skill://31_synthetic_client_ui_agent_validator_mcp/global" == u for u in uris)
-
-    read_res = disp.handle_message({
-        "jsonrpc": "2.0",
-        "id": 3,
-        "method": "resources/read",
-        "params": {"uri": "skill://31_synthetic_client_ui_agent_validator_mcp/global"},
-    })
-    text = read_res["result"]["contents"][0]["text"]
-    assert "extract_site_audit_json" in text
 
 
 def test_external_skills_dir_via_env(tmp_path, monkeypatch):

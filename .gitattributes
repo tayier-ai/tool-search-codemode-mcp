@@ -1,4 +1,2 @@
-docs/AUDIT_SKILLS_TOOL_SEARCH_*.md export-ignore
 docs/DOCTRINE_PIPELINES_SEQUENTIELLES.md export-ignore
 skills/ export-ignore
-tests/test_gateway_independent_of_mcp_json.py export-ignore

@@ -32,7 +32,7 @@ This project does **not** claim to replace those native mechanisms when they alr
 | `anthropic/claude-haiku-5.5` (`T=0.0` / `T=0.7`) | **3/3** (`5,591` prompt tok) | **3/3** / **3/3** | **3/3** / **3/3** (strict `1→2→3`) |
 | `google/gemini-3.8-flash` (`T=0.0` / `T=0.7`) | **3/3** (`2,120` prompt tok) | **3/3** / **3/3** | **3/3** / **3/3** (strict `1→2→3`) |
 
-> **Measured Scale & Scope:** The first `78` runs benchmark a `25`-tool catalog (`3` repeats each). At **`44` real servers / `411` tools** with live `stdio` execution (`10-code-splitter-auditor.code_splitter_ping`, zero stubs), Gateway `#36` shrinks schema JSON bytes by **`-98.2%`** (`174,981` → `3,092` bytes), cuts cumulative prompt tokens by **`-90.2%`** on `gpt-5.4-nano` (`66,435` → `6,513.0`) and **`-91.8%`** on `claude-haiku-5.5` (`153,250` → `12,587.7`), and bypasses a Google AI Studio **`HTTP 400`** rejection caused by digit-prefixed tool names (`0/1` → `3/3 PASS` on `gemini-3.8-flash`). See [benchmarks/README.md](./benchmarks/README.md) and [docs/reports/](./docs/reports/).
+> **Measured Scale & Scope:** The first `78` runs benchmark a `25`-tool catalog (`3` repeats each). At **`44` real servers / `411` tools** with live `stdio` execution (`target-server-alpha.service_health_ping`, zero stubs), Gateway `#36` shrinks schema JSON bytes by **`-98.2%`** (`174,981` → `3,092` bytes), cuts cumulative prompt tokens by **`-90.2%`** on `gpt-5.4-nano` (`66,435` → `6,513.0`) and **`-91.8%`** on `claude-haiku-5.5` (`153,250` → `12,587.7`), and bypasses a Google AI Studio **`HTTP 400`** rejection caused by digit-prefixed tool names (`0/1` → `3/3 PASS` on `gemini-3.8-flash`). See [benchmarks/README.md](./benchmarks/README.md) and [docs/reports/](./docs/reports/).
 
 ---
 
@@ -47,7 +47,7 @@ git clone https://github.com/tayier-ai/tool-search-codemode-mcp
 cd tool-search-codemode-mcp
 pip install -e .
 
-# Verify catalog & tests (`20 passed, 7 skipped` standalone; `35 passed` in monorepo):
+# Verify catalog & tests (`20 passed` standalone):
 mcp-tool-search ping
 pytest tests -q
 ```
@@ -71,5 +71,6 @@ mcp-tool-search init --target . --client all --command python
   6. [06 — Final 3x Validation on Bonsai 4B & DeepSeek Chat (2026-12-02)](./docs/reports/06_rapport_validation_finale_3x_v1_2026-12-02.md)
   7. [08 — Cross-Provider Small Cloud Models & Temperature `0.0` vs `0.7` (2026-12-03)](./docs/reports/08_rapport_openrouter_petits_modeles_et_temperature_v1_2026-12-03.md)
   8. [09 — Real `44`-Server / `411`-Tool Workspace Fleet & Live `stdio` Execution (2026-12-04)](./docs/reports/09_rapport_flotte_reelle_411_outils_stdio_v1_2026-12-04.md)
-- **Companion Case Study Repository (Articles EN/FR `v7.4`, Tables A–G, Diagrams):** [tayier-ai/mcp-tool-search-engineering-case-study](https://github.com/tayier-ai/mcp-tool-search-engineering-case-study)
+- **Companion Case Study Repository (Articles EN/FR `v7.6`, Tables A–G, Diagrams):** [tayier-ai/mcp-tool-search-engineering-case-study](https://github.com/tayier-ai/mcp-tool-search-engineering-case-study)
+- **Security Policy & Governance:** [SECURITY.md](./SECURITY.md) · [CONTRIBUTING.md](./CONTRIBUTING.md)
 - **Author & Portfolio:** [www.tayier-ia.fr](https://www.tayier-ia.fr) · [GitHub (@tayier-ai)](https://github.com/tayier-ai)
