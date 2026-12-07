@@ -57,7 +57,7 @@ class ToolSearchMcpDispatcher:
         if name == "code_mode_execute":
             return self.sdk.execute_codemode(
                 python_script=str(args["python_script"]),
-                timeout_sec=int(args.get("timeout_sec", 120)),
+                timeout_sec=float(args.get("timeout_sec", 120)),
             )
         if name == "tool_search_read_skill":
             return self.sdk.read_skill(str(args["uri"]))
@@ -81,7 +81,7 @@ class ToolSearchMcpDispatcher:
                         # pas de resources/directory/read, négociation via initialize et non server/discover).
                         "extensions": {"io.modelcontextprotocol/skills": {"directoryRead": False}},
                     },
-                    "serverInfo": {"name": "36-tool-search-codemode", "version": "1.2.0"},
+                    "serverInfo": {"name": "36-tool-search-codemode", "version": "1.3.1"},
                     "instructions": self.sdk.fleet_directory_summary(),
                 },
             }

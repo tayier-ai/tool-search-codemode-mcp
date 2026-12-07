@@ -38,7 +38,7 @@ class McpStdioProxyAdapter:
         server_id: str,
         tool_name: str,
         arguments: Dict[str, Any],
-        timeout_sec: int = 120,
+        timeout_sec: float = 120,
     ) -> Dict[str, Any]:
         cmd = self._build_command(server_id)
         cfg = self._catalog.get_server_config(server_id)

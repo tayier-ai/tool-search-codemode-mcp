@@ -95,3 +95,13 @@ def test_external_skills_dir_via_env(tmp_path, monkeypatch):
     call_res = disp.sdk.read_skill("skill://my-ext/tools/demo_tool")
     assert call_res["status"] == "OK"
     assert "# Demo" in call_res["text"]
+
+
+def test_bundled_skills_discovered_in_empty_workspace(tmp_path):
+    disp = ToolSearchMcpDispatcher(sdk=ToolSearchCodeModeSdk(repo_root=tmp_path))
+    listed = disp.handle_message({"jsonrpc": "2.0", "id": 10, "method": "skills/list"})["result"]["skills"]
+    assert any("tool_search_codemode_mcp" in s["uri"] and s["uri"].endswith("/global") for s in listed)
+    target_uri = next(s["uri"] for s in listed if "tool_search_codemode_mcp" in s["uri"])
+    read_res = disp.sdk.read_skill(target_uri)
+    assert read_res["status"] == "OK"
+    assert len(read_res["text"]) > 20

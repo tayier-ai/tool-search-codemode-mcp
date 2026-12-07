@@ -51,8 +51,8 @@ TOOLS_METADATA: List[Dict[str, Any]] = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "python_script": {"type": "string", "description": "Script utilisant mcp.search/workflow/call et `result = ...`."},
-                "timeout_sec": {"type": "integer", "default": 120},
+                "python_script": {"type": "string", "description": "Script utilisant mcp.search(query, limit)->list[dict] (clés 'server_id', 'tool_name', 'role_summary', 'input_schema'), mcp.workflow(target)->dict, mcp.call(server_id, tool_name, args)->dict et `result = ...`."},
+                "timeout_sec": {"type": "number", "default": 120},
             },
             "required": ["python_script"],
         },

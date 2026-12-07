@@ -2,6 +2,14 @@
 
 All notable changes to `tool-search-codemode-mcp` are documented in this file.
 
+## [1.3.1] - 2026-12-07
+
+### Fixed
+- **External `.mcp.json` Stdio Tool Discovery**: Added `probe_external_stdio_tools` (`initialize` + `tools/list` over `stdio`) so installed `.whl` / `uvx` instances index real external MCP server tools and schemas instead of 1-tool placeholders.
+- **Bundled `SKILL.md` in Wheel Package**: Packaged built-in `canal_mcp/bundled_skills/` via `setuptools` `package-data` so `skills/list` and `tool_search_read_skill` work out of the box from `pip` / `uvx` installs outside the source repo.
+- **AST Module Constants & Sub-Second Timeout**: `ast_tool_schema_parser` now resolves module-level constants (e.g. `enum=USE_CASES`) in `TOOLS_SCHEMA`, and `code_mode_execute` accepts fractional `float` `timeout_sec` consistently.
+- **Version Reporting**: `sdk.ping()` reads installed package metadata (`1.3.1`) and `mcp_server` `initialize` reports `1.3.1`.
+
 ## [1.3.0] - 2026-12-02
 
 ### Added

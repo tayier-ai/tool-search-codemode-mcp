@@ -56,12 +56,18 @@ class ToolSearchCodeModeSdk:
         )
 
     def ping(self) -> Dict[str, Any]:
+        from importlib.metadata import PackageNotFoundError, version as pkg_version
+
+        try:
+            pkg_ver = pkg_version("tool-search-codemode-mcp")
+        except PackageNotFoundError:
+            pkg_ver = "1.3.1"
         catalog = self.catalog_port.load_catalog()
         servers = self.catalog_port.list_server_ids()
         return {
             "status": "OK",
             "tool": "36_tool_search_codemode_mcp",
-            "version": "1.0.0",
+            "version": pkg_ver,
             "indexed_servers": len(servers),
             "indexed_tools": len(catalog),
         }
@@ -84,7 +90,7 @@ class ToolSearchCodeModeSdk:
         server_id: str,
         tool_name: str,
         arguments: Optional[Dict[str, Any]] = None,
-        timeout_sec: int = 120,
+        timeout_sec: float = 120,
     ) -> Dict[str, Any]:
         return self._invoke_uc.execute(
             server_id=server_id,
@@ -93,7 +99,7 @@ class ToolSearchCodeModeSdk:
             timeout_sec=timeout_sec,
         )
 
-    def execute_codemode(self, python_script: str, timeout_sec: int = 120) -> Dict[str, Any]:
+    def execute_codemode(self, python_script: str, timeout_sec: float = 120) -> Dict[str, Any]:
         return self._codemode_uc.execute(
             python_script=python_script, timeout_sec=timeout_sec
         ).model_dump()

@@ -1,132 +1,19 @@
 """Scanner AST du catalogue MCP et des workflows INV-07 (zero import lourd)."""
 from __future__ import annotations
 
-import ast
 import json
-import re
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 from core.domain.entities import IndexedToolEntry
-
-NATURE_RE = re.compile(r"\[NATURE\s*:\s*([A-Z0-9_]+)\]")
-ROLE_RE = re.compile(r"R[OÔ]LE\s*:\s*(.+?)(?=\s*(?:D[EÉ]CLENCHEUR|OP[EÉ]RATION|SORTIE|PIPELINES|$))", re.IGNORECASE | re.DOTALL)
-PIPELINE_SEC_RE = re.compile(r"PIPELINES\s+S[EÉ]QUENTIELLES\s*:\s*(.+)$", re.IGNORECASE | re.DOTALL)
-STEP_TOOL_RE = re.compile(r"\[(?:CET OUTIL|THIS TOOL)\s*:\s*([a-zA-Z0-9_.-]+)\]")
-IDENT_RE = re.compile(r"\b[a-z][a-z0-9_]{3,}\b")
-AUTH_TAG_RE = re.compile(r"\[AUTH\s*:\s*(REQUIRED|PROTECTED|ADMIN)\]", re.IGNORECASE)
-OPERATION_RE = re.compile(r"OP[EÉ]RATION\s*:\s*(.+?)(?=\s*(?:SORTIE|PIPELINES|$))", re.IGNORECASE | re.DOTALL)
-SORTIE_RE = re.compile(r"SORTIE\s*:\s*(.+?)(?=\s*(?:PIPELINES|PARTIE|$))", re.IGNORECASE | re.DOTALL)
-
-
-def _extract_inv20_metadata(item: Dict[str, Any], desc: str) -> Tuple[bool, List[str], bool, str, str]:
-    requires_auth = bool(item.get("requires_auth", False) or AUTH_TAG_RE.search(desc))
-    required_roles = [str(r) for r in (item.get("required_roles") or [])]
-    always_load = bool(item.get("always_load", False))
-    planner_mp = str(item.get("planner_micro_prompt") or "").strip()
-    responder_mp = str(item.get("responder_micro_prompt") or "").strip()
-    if not planner_mp:
-        op_m = OPERATION_RE.search(desc)
-        if op_m:
-            planner_mp = " ".join(op_m.group(1).split())[:220]
-    if not responder_mp:
-        out_m = SORTIE_RE.search(desc)
-        if out_m:
-            responder_mp = " ".join(out_m.group(1).split())[:220]
-    return requires_auth, required_roles, always_load, planner_mp, responder_mp
-
-
-def _resolve_skill_uris(server_dir: Path, tool_name: str, item: Dict[str, Any]) -> Tuple[str, str]:
-    global_uri = str(item.get("global_skill_uri") or f"skill://{server_dir.name}/global")
-    tool_uri = str(item.get("skill_uri") or f"skill://{server_dir.name}/tools/{tool_name}")
-    return global_uri, tool_uri
-
-
-def _extract_workflow(description: str) -> Tuple[str, str, List[str], str]:
-    nature_m = NATURE_RE.search(description)
-    nature = nature_m.group(1) if nature_m else "SCRIPT_PUR"
-    role_m = ROLE_RE.search(description)
-    role_summary = " ".join(role_m.group(1).split())[:220] if role_m else " ".join(description.split())[:180]
-    pipe_m = PIPELINE_SEC_RE.search(description)
-    workflow_raw = " ".join(pipe_m.group(1).split()) if pipe_m else ""
-
-    steps: List[str] = []
-    search_zone = workflow_raw or description
-    for arrow_part in re.split(r"->|➔|→", search_zone):
-        bracket_m = STEP_TOOL_RE.search(arrow_part)
-        if bracket_m:
-            steps.append(bracket_m.group(1))
-            continue
-        tokens = [t for t in IDENT_RE.findall(arrow_part) if "_" in t]
-        if tokens:
-            steps.append(tokens[-1])
-    deduped = list(dict.fromkeys(steps))
-    return nature, role_summary, deduped, workflow_raw
-
-
-def _extract_dict_list_from_ast(py_file: Path) -> List[Dict[str, Any]]:
-    try:
-        src = py_file.read_text(encoding="utf-8")
-        tree = ast.parse(src, filename=str(py_file))
-    except Exception:
-        return []
-
-    found: List[Dict[str, Any]] = []
-    # 1. Inspection des littéraux List[Dict]
-    for node in ast.walk(tree):
-        if isinstance(node, ast.List) and node.elts:
-            try:
-                val = ast.literal_eval(node)
-            except Exception:
-                continue
-            if isinstance(val, list) and all(isinstance(x, dict) and "name" in x and "description" in x for x in val):
-                found.extend(val)
-        # 2. Inspection des fonctions constructrices de tools (_tool / tool_builder / build_tool)
-        elif isinstance(node, ast.Call):
-            fname = getattr(node.func, "id", "")
-            if fname in ("_tool", "tool_builder", "create_tool", "_make_tool") and node.args:
-                arg0 = node.args[0]
-                if isinstance(arg0, ast.Constant) and isinstance(arg0.value, str):
-                    tname = arg0.value
-                    strs = [a.value for a in node.args if isinstance(a, ast.Constant) and isinstance(a.value, str)]
-                    role = strs[1] if len(strs) > 1 else ""
-                    desc = f"[{role}]\n" + "\n".join(strs[2:]) if len(strs) > 2 else (strs[1] if len(strs) > 1 else "")
-                    props: Dict[str, Any] = {}
-                    required: List[str] = []
-                    for kw in node.keywords:
-                        if kw.arg in ("props", "properties"):
-                            try:
-                                props = ast.literal_eval(kw.value)
-                            except Exception:
-                                pass
-                        elif kw.arg == "required":
-                            try:
-                                required = ast.literal_eval(kw.value)
-                            except Exception:
-                                pass
-                    schema: Dict[str, Any] = {"type": "object", "properties": props}
-                    if required:
-                        schema["required"] = required
-                    found.append({"name": tname, "description": desc, "inputSchema": schema})
-    return found
-
-
-def _extract_sdk_signatures(sdk_file: Path) -> Tuple[str, List[str]]:
-    if not sdk_file.exists():
-        return "", []
-    try:
-        tree = ast.parse(sdk_file.read_text(encoding="utf-8"))
-    except Exception:
-        return "", []
-    for node in tree.body:
-        if isinstance(node, ast.ClassDef):
-            methods: List[str] = []
-            for item in node.body:
-                if isinstance(item, ast.FunctionDef) and not item.name.startswith("_"):
-                    args = [a.arg for a in item.args.args if a.arg != "self"]
-                    methods.append(f"{item.name}({', '.join(args)})")
-            return node.name, methods
-    return "", []
+from core.infrastructure.ast_tool_schema_parser import (
+    extract_dict_list_from_ast,
+    extract_inv20_metadata,
+    extract_sdk_signatures,
+    extract_workflow,
+    resolve_skill_uris,
+)
+from core.infrastructure.external_mcp_stdio_probe import probe_external_stdio_tools
 
 
 class FleetCatalogAstScannerAdapter:
@@ -141,11 +28,11 @@ class FleetCatalogAstScannerAdapter:
 
     def _read_mcp_servers_config(self) -> Dict[str, Dict[str, Any]]:
         merged: Dict[str, Dict[str, Any]] = {}
-        # Base : registre central de la flotte (garantit l'accès à tous les MCP même si .mcp.json est allégé en profil Gateway).
         registry_file = self.outils_dir / "mcp_shared" / "fleet_registry.py"
         if registry_file.exists():
             try:
                 import importlib.util
+
                 spec = importlib.util.spec_from_file_location("_fleet_registry_module", registry_file)
                 if spec and spec.loader:
                     mod = importlib.util.module_from_spec(spec)
@@ -192,20 +79,19 @@ class FleetCatalogAstScannerAdapter:
         return None
 
     def _scan_server_tools(self, server_id: str, server_dir: Path, entrypoint: str) -> List[IndexedToolEntry]:
-        sdk_class, sdk_methods = _extract_sdk_signatures(server_dir / "canal_sdk_cli" / "sdk.py")
+        sdk_class, sdk_methods = extract_sdk_signatures(server_dir / "canal_sdk_cli" / "sdk.py")
         candidate_files: List[Path] = []
         canal_mcp = server_dir / "canal_mcp"
         if canal_mcp.exists():
             for pat in ("*.py", "mcp_classic_stdio/*.py"):
                 for f in canal_mcp.glob(pat):
-                    if f.name.startswith("test_"):
-                        continue
-                    candidate_files.append(f)
+                    if not f.name.startswith("test_"):
+                        candidate_files.append(f)
 
         raw_tools: List[Dict[str, Any]] = []
         seen_names = set()
         for pyf in candidate_files:
-            for item in _extract_dict_list_from_ast(pyf):
+            for item in extract_dict_list_from_ast(pyf):
                 tname = str(item.get("name", "")).strip()
                 if tname and tname not in seen_names:
                     seen_names.add(tname)
@@ -214,9 +100,9 @@ class FleetCatalogAstScannerAdapter:
         entries: List[IndexedToolEntry] = []
         for item in raw_tools:
             desc = str(item.get("description", ""))
-            nature, role, pipe_steps, pipe_raw = _extract_workflow(desc)
-            req_auth, req_roles, always_load, planner_mp, responder_mp = _extract_inv20_metadata(item, desc)
-            global_skill_uri, skill_uri = _resolve_skill_uris(server_dir, str(item["name"]), item)
+            nature, role, pipe_steps, pipe_raw = extract_workflow(desc)
+            req_auth, req_roles, always_load, planner_mp, responder_mp = extract_inv20_metadata(item, desc)
+            global_skill_uri, skill_uri = resolve_skill_uris(server_dir, str(item["name"]), item)
             entries.append(
                 IndexedToolEntry(
                     server_id=server_id,
@@ -260,11 +146,13 @@ class FleetCatalogAstScannerAdapter:
                 scanned_dirs.add(sdir.resolve())
                 server_entries = self._scan_server_tools(server_id, sdir, entrypoint)
 
+            if not server_entries and sdir is None:
+                server_entries = probe_external_stdio_tools(server_id, cfg, self.repo_root)
+
             if not server_entries:
                 desc = str(cfg.get("description") or f"MCP server {server_id} (configured in .mcp.json)").strip()
-                nature, role, pipe_steps, pipe_raw = _extract_workflow(desc)
-                tool_names = pipe_steps or [server_id.replace("-", "_")]
-                for tname in tool_names:
+                nature, role, pipe_steps, pipe_raw = extract_workflow(desc)
+                for tname in (pipe_steps or [server_id.replace("-", "_")]):
                     server_entries.append(
                         IndexedToolEntry(
                             server_id=server_id,
@@ -288,12 +176,9 @@ class FleetCatalogAstScannerAdapter:
                 if not mcp_entry.exists():
                     continue
                 sid = d.name.replace("_", "-")
-                rel_entry = str(mcp_entry.relative_to(self.repo_root)).replace("\\", "/")
-                self._servers.setdefault(
-                    sid,
-                    {"command": "python", "args": [rel_entry], "type": "stdio", "env": {"PYTHONIOENCODING": "utf-8"}},
-                )
-                entries.extend(self._scan_server_tools(sid, d, rel_entry))
+                ep = f"outils_internes/{d.name}/canal_mcp/mcp_server.py"
+                self._servers.setdefault(sid, {"command": "python", "args": [ep], "type": "stdio"})
+                entries.extend(self._scan_server_tools(sid, d, ep))
 
         self._catalog = entries
         return list(self._catalog)
@@ -302,8 +187,8 @@ class FleetCatalogAstScannerAdapter:
         if not self._servers:
             self.load_catalog()
         if server_id not in self._servers:
-            raise KeyError(f"Serveur MCP inconnu ou non autorise: '{server_id}'.")
-        return dict(self._servers[server_id])
+            raise KeyError(f"Serveur MCP inconnu: '{server_id}'")
+        return self._servers[server_id]
 
     def list_server_ids(self) -> List[str]:
         if not self._servers:

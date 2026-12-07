@@ -47,7 +47,7 @@ class InvokeMcpToolUseCase:
         server_id: str,
         tool_name: str,
         arguments: Dict[str, Any] | None = None,
-        timeout_sec: int = 120,
+        timeout_sec: float = 120,
     ) -> Dict[str, Any]:
         if not server_id or not tool_name:
             raise ValueError("'server_id' et 'tool_name' sont obligatoires.")

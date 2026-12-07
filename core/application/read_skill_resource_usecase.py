@@ -27,6 +27,9 @@ class ReadSkillResourceUseCase:
                 if found_dirs:
                     roots[d.name] = found_dirs
                     roots[d.name.replace("_", "-")] = found_dirs
+        bundled = Path(__file__).resolve().parents[2] / "canal_mcp" / "bundled_skills"
+        if bundled.exists():
+            roots.setdefault("36_tool_search_codemode_mcp", []).append(bundled)
         for label, cand in (("workspace", self.repo_root / "skills"), ("agents", self.repo_root / ".agents" / "skills")):
             if cand.exists():
                 roots[label] = [cand]

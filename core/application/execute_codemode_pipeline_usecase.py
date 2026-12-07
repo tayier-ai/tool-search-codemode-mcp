@@ -20,7 +20,7 @@ class McpCodeBridge:
         inspect_uc: InspectWorkflowUseCase,
         invoke_uc: InvokeMcpToolUseCase,
         max_calls: int = 10,
-        default_timeout_sec: int = 120,
+        default_timeout_sec: float = 120,
     ):
         self._discover = discover_uc
         self._inspect = inspect_uc
@@ -41,12 +41,12 @@ class McpCodeBridge:
         server_id: str,
         tool_name: str,
         arguments: Optional[Dict[str, Any]] = None,
-        timeout_sec: Optional[int] = None,
+        timeout_sec: Optional[float] = None,
     ) -> Dict[str, Any]:
         if len(self.trace) >= self._max_calls:
             raise RuntimeError(f"Limite de {self._max_calls} appels MCP atteinte dans Code Mode.")
         t0 = time.perf_counter()
-        eff_timeout = int(timeout_sec or self._default_timeout_sec)
+        eff_timeout = float(timeout_sec if timeout_sec is not None else self._default_timeout_sec)
         try:
             out = self._invoke.execute(
                 server_id=server_id,
@@ -93,7 +93,7 @@ class ExecuteCodeModePipelineUseCase:
     def execute(
         self,
         python_script: str,
-        timeout_sec: int = 120,
+        timeout_sec: float = 120,
     ) -> CodeModeExecutionResult:
         bridge = McpCodeBridge(
             self._discover,
