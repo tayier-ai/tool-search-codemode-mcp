@@ -19,7 +19,7 @@ class InitWorkspaceConfigUseCase:
                 "command": "uvx",
                 "args": ["--from", "git+https://github.com/tayier-ai/tool-search-codemode-mcp", "mcp-tool-search-server"],
                 "type": "stdio",
-                "description": "MCP Tool Search Gateway, 2-Level Skills over MCP & AST-Sandboxed Code Mode.",
+                "description": "MCP Tool Search Gateway, 2-Level Skills over MCP & AST-Restricted Code Mode.",
             }
         if mode == "python":
             return {
@@ -27,7 +27,7 @@ class InitWorkspaceConfigUseCase:
                 "args": ["-m", "canal_mcp.mcp_server"],
                 "type": "stdio",
                 "env": {"PYTHONIOENCODING": "utf-8"},
-                "description": "Passerelle Tool Search, Skills over MCP (2 niveaux) & Code Mode sandboxé AST.",
+                "description": "Passerelle Tool Search, Skills over MCP (2 niveaux) & Code Mode restreint par AST.",
             }
         raise ValueError(f"Mode command inconnu : {command_mode!r} (attendu : uvx | python)")
 
